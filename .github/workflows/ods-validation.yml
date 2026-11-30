@@ -4,26 +4,38 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.x'
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: requirements-validation.txt
+      - name: Install validation dependencies
+        run: python -m pip install -r requirements-validation.txt
       - name: Validate ONLYTOOLS product metadata
         run: python scripts/ods.py validate-config --config onlytools.config.json
       - name: Validate MSBuild version baseline
-        run: python scripts/check_product_version.py
+        run: |
+          python scripts/check_product_version.py
+          VERSION=$(python -c "import xml.etree.ElementTree as E; print(E.parse('Directory.Build.props').getroot().findtext('.//Version'))")
+          python scripts/ods.py validate-version --version "$VERSION"
       - run: python scripts/ods.py validate-readme
       - run: python scripts/ods.py validate-changelog --structure-only
       - run: python scripts/ods.py validate-release --notes docs/RELEASE-NOTES-v1.0.0.md --version 1.0.0
       - run: python -m unittest discover -s scripts -p 'test_*.py' -v
   windows:
     runs-on: windows-2025
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
