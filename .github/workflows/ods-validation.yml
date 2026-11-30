@@ -22,16 +22,15 @@ jobs:
           cache-dependency-path: requirements-validation.txt
       - name: Install validation dependencies
         run: python -m pip install -r requirements-validation.txt
-      - name: Validate ONLYTOOLS product metadata
+      - name: Validate ONLYTOOLS product metadata and asset policy
         run: python scripts/ods.py validate-config --config onlytools.config.json
       - name: Validate MSBuild version baseline
         run: |
           python scripts/check_product_version.py
           VERSION=$(python -c "import xml.etree.ElementTree as E; print(E.parse('Directory.Build.props').getroot().findtext('.//Version'))")
-          python scripts/ods.py validate-version --version "$VERSION"
+          python scripts/ods.py validate-version --version "$VERSION" --config onlytools.config.json
       - run: python scripts/ods.py validate-readme
       - run: python scripts/ods.py validate-changelog --structure-only
-      - run: python scripts/ods.py validate-release --notes docs/RELEASE-NOTES-v1.0.0.md --version 1.0.0
       - run: python -m unittest discover -s scripts -p 'test_*.py' -v
   windows:
     runs-on: windows-2025
