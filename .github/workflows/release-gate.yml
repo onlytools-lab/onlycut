@@ -38,11 +38,13 @@ jobs:
           RUN_ID: ${{ inputs.candidate_run_id }}
           VER: ${{ inputs.version }}
           NOTES: ${{ inputs.notes }}
+          CURRENT_BRANCH: ${{ github.ref_name }}
         shell: bash
         run: |
           set -euo pipefail
+          [[ "$CURRENT_BRANCH" == "master" ]] || { echo "::error::Release Gate must be dispatched from master"; exit 1; }
           [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::candidate_run_id must be numeric"; exit 1; }
-          [[ "$VER" != "1.0.1" ]] || { echo "::error::The pre-adoption v1.0.1 Draft Release is frozen and cannot pass this new-policy gate."; exit 1; }
+          [[ "$VER" != "1.0.0" && "$VER" != "1.0.1" ]] || { echo "::error::Historical v1.0.0 and frozen pre-adoption v1.0.1 cannot pass this new-policy gate."; exit 1; }
           [[ "$NOTES" == "docs/RELEASE-NOTES-v${VER}.md" ]] || { echo "::error::Release Notes must use docs/RELEASE-NOTES-v${VER}.md"; exit 1; }
           test -f "$NOTES" || { echo "::error::Release Notes file missing: $NOTES"; exit 1; }
           RUN_JSON="$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json headBranch,headSha,status,conclusion,event)"
