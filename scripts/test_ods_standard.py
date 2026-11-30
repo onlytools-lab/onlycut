@@ -128,6 +128,10 @@ class T(unittest.TestCase):
         p = self.w("RN.md", GOOD_NOTES.replace("OnlyRep-Setup-v0.7.1-x64.exe", "OnlyRep-Setup-x64.exe"))
         self.assertEqual(ods.release(p, "0.7.1", str(self.d / "onlytools.config.json")), 0)
 
+    def test_release_stale_versioned_asset_rejected(self):
+        p = self.w("RN.md", GOOD_NOTES.replace("OnlyRep-Setup-v0.7.1-x64.exe", "OnlyRep-Setup-v0.7.0-x64.exe"))
+        self.assertEqual(ods.release(p, "0.7.1", str(self.d / "onlytools.config.json")), 1)
+
     def test_onlycut_manifest_asset_without_version_in_filename(self):
         notes = GOOD_NOTES.replace("# OnlyRep v0.7.1", "# OnlyCut v1.0.1").replace(
             "OnlyRep-Setup-v0.7.1-x64.exe", "CutPic-Setup-x64.msi").replace(
