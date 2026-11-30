@@ -420,7 +420,24 @@ def version_check(version, pkg_path="package.json", tauri_path="src-tauri/tauri.
             files = cfg.get("build", {}).get("versionFiles")
             if files is None:
                 files = ["package.json", "src-tauri/tauri.conf.json"]
-            check(version, files, base_dir=config_file.parent)
+            root = config_file.parent.resolve()
+            for name in files:
+                candidate = Path(name)
+                if candidate.is_absolute() or ".." in candidate.parts:
+                    raise ValueError(f"Invalid version source path: {name}")
+                source = (root / candidate).resolve()
+                if not source.is_relative_to(root) or not source.is_file():
+                    raise ValueError(f"Invalid or missing version source: {name}")
+                if source.suffix == ".json":
+                    data = read_json(source)
+                    actual = data.get("version") or data.get("package", {}).get("version")
+                elif source.suffix in (".csproj", ".props"):
+                    document = ET.parse(source).getroot()
+                    actual = document.findtext(".//Version") or document.findtext(".//VersionPrefix")
+                else:
+                    raise ValueError(f"Unsupported version source: {name}")
+                if actual != version:
+                    raise ValueError(f"{name}: expected {version}, got {actual}")
     except (OSError, ValueError, TypeError, ET.ParseError) as e:
         print("ERROR:", e); return 1
     print(f"Version sources agree: {version} ({len(files)} declared source(s))")
