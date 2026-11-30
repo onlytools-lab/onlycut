@@ -14,11 +14,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: python scripts/ods.py validate-config --config onlytools.config.json
-      - run: python scripts/check_product_version.py
-      - run: python scripts/ods.py validate-readme
-      - run: python scripts/ods.py validate-changelog --structure-only
-      - run: python scripts/ods.py validate-release --notes docs/RELEASE-NOTES-v1.0.0.md --version 1.0.0
+      - name: Install validation dependencies
+        run: python -m pip install -r requirements-validation.txt
+      - name: Validate product metadata and version
+        run: |
+          python scripts/ods.py validate-config --config onlytools.config.json
+          python scripts/check_product_version.py
+          python scripts/ods.py validate-readme
+          python scripts/ods.py validate-changelog --structure-only
+      - name: Freeze the pre-adoption v1.0.1 draft candidate
+        shell: pwsh
+        run: |
+          [xml]$props = Get-Content Directory.Build.props
+          $version = [string]$props.Project.PropertyGroup.Version
+          if ($version -eq '1.0.1') {
+            throw 'The existing pre-adoption v1.0.1 Draft Release is frozen. Do not rebuild it. Increment Directory.Build.props in a separately approved version change before dispatching this candidate workflow.'
+          }
       - run: python -m unittest discover -s scripts -p 'test_*.py' -v
       - name: Install pinned WiX
         run: dotnet tool install --global wix --version 5.0.2
@@ -33,6 +44,16 @@ jobs:
       - name: Verify actual MSI and reject forged sidecars
         shell: pwsh
         run: ./scripts/test-msi-verifier.ps1 -Directory artifacts/candidate
+      - name: Prepare canonical Release assets and validate the exact set
+        shell: pwsh
+        run: |
+          [xml]$props = Get-Content Directory.Build.props
+          $version = [string]$props.Project.PropertyGroup.Version
+          python scripts/prepare_release_assets.py --source-dir artifacts/candidate --output-dir artifacts/release-assets --version $version --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Canonical Release asset staging failed' }
+          $manifest = "artifacts/release-assets/onlycut-manifest-v$version-windows-x64.json"
+          python scripts/ods.py validate-assets --version $version --tag "v$version" --manifest $manifest --assets-dir artifacts/release-assets --config onlytools.config.json
+          if ($LASTEXITCODE -ne 0) { throw 'Strict Release asset validation failed' }
       - uses: actions/upload-artifact@v4
         with:
           name: OnlyCut-candidate-${{ github.sha }}
@@ -41,6 +62,11 @@ jobs:
             artifacts/candidate/candidate-manifest.json
             artifacts/candidate/msi-metadata.json
             artifacts/candidate/SHA256SUMS.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OnlyCut-release-assets-candidate
+          path: artifacts/release-assets/*
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
