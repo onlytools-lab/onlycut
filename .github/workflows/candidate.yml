@@ -27,7 +27,7 @@ jobs:
         run: |
           [xml]$props = Get-Content Directory.Build.props
           $version = [string]$props.Project.PropertyGroup.Version
-          if ($version -eq '1.0.1') {
+          if ($version -in @('1.0.0', '1.0.1')) {
             throw 'The existing pre-adoption v1.0.1 Draft Release is frozen. Do not rebuild it. Increment Directory.Build.props in a separately approved version change before dispatching this candidate workflow.'
           }
       - run: python -m unittest discover -s scripts -p 'test_*.py' -v
