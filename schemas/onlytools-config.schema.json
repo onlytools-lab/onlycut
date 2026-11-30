@@ -1,0 +1,589 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/onlytools-lab/onlytools-standard/blob/main/schemas/onlytools-config.schema.json",
+  "title": "ONLYTOOLS Product Configuration",
+  "description": "Canonical structure contract for product-level onlytools.config.json files. TODO values are allowed in starter configurations and must be resolved before release.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "product",
+    "repository",
+    "release",
+    "build"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "product": {
+      "type": "object",
+      "required": [
+        "name",
+        "slug",
+        "tagline",
+        "category",
+        "status"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2
+        },
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "legacyNames": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "active",
+            "stable",
+            "beta",
+            "alpha",
+            "development",
+            "archived",
+            "TODO"
+          ]
+        },
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "architectures": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "repository": {
+      "type": "object",
+      "required": [
+        "owner",
+        "name",
+        "url"
+      ],
+      "properties": {
+        "owner": {
+          "const": "onlytools-lab"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "releasesApi": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "release": {
+      "type": "object",
+      "required": [
+        "tagPrefix",
+        "assetNaming",
+        "requireSha256"
+      ],
+      "properties": {
+        "tagPrefix": {
+          "const": "v"
+        },
+        "titleFormat": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assetNaming": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requireSha256": {
+          "type": "boolean"
+        },
+        "assetManifest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mirrorDownloads": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "assetNamingPolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "policyVersion",
+            "versionRequired",
+            "platform",
+            "architecture",
+            "allowPrerelease",
+            "allowedTypes"
+          ],
+          "properties": {
+            "policyVersion": {
+              "const": 1
+            },
+            "versionRequired": {
+              "const": true
+            },
+            "platform": {
+              "const": "windows"
+            },
+            "architecture": {
+              "const": "x64"
+            },
+            "allowPrerelease": {
+              "type": "boolean"
+            },
+            "allowedTypes": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": false,
+              "properties": {
+                "setup": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "extensions",
+                    "allowedExtensionSets",
+                    "maxCount",
+                    "required"
+                  ],
+                  "properties": {
+                    "extensions": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "msi",
+                          "exe"
+                        ]
+                      }
+                    },
+                    "allowedExtensionSets": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 2,
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "msi",
+                            "exe"
+                          ]
+                        }
+                      }
+                    },
+                    "maxCount": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2
+                    },
+                    "required": {
+                      "type": "boolean"
+                    }
+                  },
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "maxCount": {
+                            "const": 2
+                          }
+                        },
+                        "required": [
+                          "maxCount"
+                        ]
+                      },
+                      "then": {
+                        "properties": {
+                          "allowedExtensionSets": {
+                            "const": [
+                              [
+                                "msi",
+                                "exe"
+                              ]
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "if": {
+                        "properties": {
+                          "allowedExtensionSets": {
+                            "const": [
+                              [
+                                "msi",
+                                "exe"
+                              ]
+                            ]
+                          }
+                        },
+                        "required": [
+                          "allowedExtensionSets"
+                        ]
+                      },
+                      "then": {
+                        "properties": {
+                          "maxCount": {
+                            "const": 2
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "portable": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "extensions",
+                    "allowedExtensionSets",
+                    "maxCount",
+                    "required"
+                  ],
+                  "properties": {
+                    "extensions": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "zip",
+                          "7z"
+                        ]
+                      }
+                    },
+                    "allowedExtensionSets": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "zip",
+                            "7z"
+                          ]
+                        }
+                      }
+                    },
+                    "maxCount": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1
+                    },
+                    "required": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "symbols": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "extensions",
+                    "allowedExtensionSets",
+                    "maxCount",
+                    "required"
+                  ],
+                  "properties": {
+                    "extensions": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "zip"
+                        ]
+                      }
+                    },
+                    "allowedExtensionSets": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "zip"
+                          ]
+                        }
+                      }
+                    },
+                    "maxCount": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1
+                    },
+                    "required": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "checksums": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "extensions",
+                    "allowedExtensionSets",
+                    "maxCount",
+                    "requiredWhenPayloadExists"
+                  ],
+                  "properties": {
+                    "extensions": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "txt"
+                        ]
+                      }
+                    },
+                    "allowedExtensionSets": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "txt"
+                          ]
+                        }
+                      }
+                    },
+                    "maxCount": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1
+                    },
+                    "requiredWhenPayloadExists": {
+                      "const": true
+                    }
+                  }
+                },
+                "manifest": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "extensions",
+                    "allowedExtensionSets",
+                    "maxCount",
+                    "requiredWhenPayloadExists"
+                  ],
+                  "properties": {
+                    "extensions": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "json"
+                        ]
+                      }
+                    },
+                    "allowedExtensionSets": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "json"
+                          ]
+                        }
+                      }
+                    },
+                    "maxCount": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1
+                    },
+                    "requiredWhenPayloadExists": {
+                      "const": true
+                    }
+                  }
+                },
+                "build-metadata": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "extensions",
+                    "allowedExtensionSets",
+                    "maxCount",
+                    "required"
+                  ],
+                  "properties": {
+                    "extensions": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "json"
+                        ]
+                      }
+                    },
+                    "allowedExtensionSets": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "json"
+                          ]
+                        }
+                      }
+                    },
+                    "maxCount": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1
+                    },
+                    "required": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "required": [
+        "commands"
+      ],
+      "properties": {
+        "commands": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "artifactsPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "versionFiles": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "documentation": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string"
+        },
+        "readme": {
+          "type": "string"
+        },
+        "changelog": {
+          "type": "string"
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "properties": {
+        "windowsVersions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "architectures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "runtimeDependencies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "adminPrivilegesRequired": {
+          "type": "string"
+        },
+        "dataStorageAndNetworkBehavior": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

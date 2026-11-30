@@ -1,0 +1,75 @@
+name: ONLYTOOLS Release Gate (Read Only)
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Future release version without v prefix; v1.0.1 is frozen'
+        required: true
+        type: string
+      notes:
+        description: 'Canonical Release Notes path, e.g. docs/RELEASE-NOTES-v1.0.2.md'
+        required: true
+        type: string
+      candidate_run_id:
+        description: 'Successful Windows candidate workflow run ID on master'
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  release-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: requirements-validation.txt
+      - name: Install validation dependencies
+        run: python -m pip install -r requirements-validation.txt
+      - name: Verify candidate run identity and download its canonical assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.candidate_run_id }}
+          VER: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+          CURRENT_BRANCH: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$CURRENT_BRANCH" == "master" ]] || { echo "::error::Release Gate must be dispatched from master"; exit 1; }
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::candidate_run_id must be numeric"; exit 1; }
+          [[ "$VER" != "1.0.0" && "$VER" != "1.0.1" ]] || { echo "::error::Historical v1.0.0 and frozen pre-adoption v1.0.1 cannot pass this new-policy gate."; exit 1; }
+          [[ "$NOTES" == "docs/RELEASE-NOTES-v${VER}.md" ]] || { echo "::error::Release Notes must use docs/RELEASE-NOTES-v${VER}.md"; exit 1; }
+          test -f "$NOTES" || { echo "::error::Release Notes file missing: $NOTES"; exit 1; }
+          RUN_JSON="$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json headBranch,headSha,status,conclusion,event)"
+          RUN_BRANCH="$(jq -r '.headBranch' <<< "$RUN_JSON")"
+          RUN_SHA="$(jq -r '.headSha' <<< "$RUN_JSON")"
+          RUN_STATUS="$(jq -r '.status' <<< "$RUN_JSON")"
+          RUN_CONCLUSION="$(jq -r '.conclusion' <<< "$RUN_JSON")"
+          RUN_EVENT="$(jq -r '.event' <<< "$RUN_JSON")"
+          CURRENT_SHA="$(git rev-parse HEAD)"
+          [[ "$RUN_BRANCH" == "master" && "$RUN_STATUS" == "completed" && "$RUN_CONCLUSION" == "success" && "$RUN_EVENT" == "workflow_dispatch" && "$RUN_SHA" == "$CURRENT_SHA" ]] || {
+            echo "::error::Candidate run must be a successful workflow_dispatch on master for the exact checked-out source commit."
+            exit 1
+          }
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name OnlyCut-release-assets-candidate --dir artifacts/release-assets
+      - name: Run strict ONLYTOOLS release validation
+        env:
+          VER: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          MANIFEST="artifacts/release-assets/onlycut-manifest-v${VER}-windows-x64.json"
+          python scripts/ods.py validate-config --config onlytools.config.json
+          python scripts/ods.py validate-readme --readme README.md
+          python scripts/check_product_version.py --version "$VER"
+          python scripts/ods.py validate-version --version "$VER" --config onlytools.config.json
+          python scripts/ods.py validate-changelog --changelog CHANGELOG.md --version "$VER"
+          python scripts/ods.py validate-release --notes "$NOTES" --version "$VER" --tag "v$VER" --assets-dir artifacts/release-assets --manifest "$MANIFEST" --config onlytools.config.json

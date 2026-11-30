@@ -23,7 +23,52 @@
     "tagPrefix": "v",
     "titleFormat": "{product} v{version}",
     "assetNaming": "CutPic-Setup-x64.msi",
-    "requireSha256": true
+    "requireSha256": true,
+    "assetNamingPolicy": {
+      "policyVersion": 1,
+      "versionRequired": true,
+      "platform": "windows",
+      "architecture": "x64",
+      "allowPrerelease": false,
+      "allowedTypes": {
+        "setup": {
+          "extensions": [
+            "msi"
+          ],
+          "allowedExtensionSets": [
+            [
+              "msi"
+            ]
+          ],
+          "maxCount": 1,
+          "required": true
+        },
+        "checksums": {
+          "extensions": [
+            "txt"
+          ],
+          "allowedExtensionSets": [
+            [
+              "txt"
+            ]
+          ],
+          "maxCount": 1,
+          "requiredWhenPayloadExists": true
+        },
+        "manifest": {
+          "extensions": [
+            "json"
+          ],
+          "allowedExtensionSets": [
+            [
+              "json"
+            ]
+          ],
+          "maxCount": 1,
+          "requiredWhenPayloadExists": true
+        }
+      }
+    }
   },
   "build": {
     "commands": {

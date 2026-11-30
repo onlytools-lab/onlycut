@@ -8,19 +8,31 @@ from pathlib import Path
 import re
 from check_installer_policy import check_source
 
-def check(version, files):
+def check(version, files, base_dir=None, allow_absolute=False):
+    """Validate declared version sources, optionally relative to a config directory."""
     if not files:
         raise ValueError("No version files configured")
+    root = Path(base_dir).resolve() if base_dir is not None else Path.cwd().resolve()
     for name in files:
-        p = Path(name)
-        if p.is_absolute() or ".." in p.parts or not p.is_file():
+        candidate = Path(name)
+        if candidate.is_absolute():
+            if not allow_absolute:
+                raise ValueError(f"Absolute version path is not allowed: {name}")
+            path = candidate.resolve()
+        else:
+            if ".." in candidate.parts:
+                raise ValueError(f"Parent traversal is not allowed in version path: {name}")
+            path = (root / candidate).resolve()
+            if not allow_absolute and not path.is_relative_to(root):
+                raise ValueError(f"Version path escapes config directory: {name}")
+        if not path.is_file():
             raise ValueError(f"Invalid or missing version file: {name}")
-        if p.suffix == ".json":
-            obj = json.loads(p.read_text(encoding="utf-8"))
+        if path.suffix == ".json":
+            obj = json.loads(path.read_text(encoding="utf-8"))
             actual = obj.get("version") or obj.get("package", {}).get("version")
-        elif p.suffix in (".csproj", ".props"):
-            root = ET.parse(p).getroot()
-            actual = root.findtext(".//Version") or root.findtext(".//VersionPrefix")
+        elif path.suffix in (".csproj", ".props"):
+            document = ET.parse(path).getroot()
+            actual = document.findtext(".//Version") or document.findtext(".//VersionPrefix")
         else:
             raise ValueError(f"Unsupported version source: {name}")
         if actual != version:
