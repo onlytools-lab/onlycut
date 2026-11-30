@@ -87,6 +87,11 @@ def release(notes,version,config_path="onlytools.config.json",manifest_path=None
         listed = set(re.findall(r"\x60([^\x60]+)\x60", m.group(1))) if m else set()
         listed = {name for name in listed if re.search(r"\.(?:exe|msi|msix|zip|7z|html|txt|json)$", name, re.I)}
         if not listed: errors.append("Downloads section lists no assets")
+        # Versioned filenames must match the target release; unversioned legacy names remain valid.
+        for asset_name in listed:
+            embedded_versions = re.findall(r"v(\d+\.\d+\.\d+)", asset_name)
+            if any(embedded != version for embedded in embedded_versions):
+                errors.append("asset name '{}' embeds a different version than v{}".format(asset_name, version))
         if manifest_path:
             try:
                 manifest = read_json(manifest_path)
