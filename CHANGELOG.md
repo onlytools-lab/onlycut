@@ -2,7 +2,9 @@
 
 ## [Unreleased]
 
-尚无后续版本的已归档条目。
+### Changed
+
+- 接入 ONLYTOOLS Release Asset Naming Policy v1.0：新采用产品发布资产使用强制版本号、`windows-x64` 命名、Manifest 与 Checksums；现有 1.0.1 Draft 保持冻结且不因此获得公开发布授权。
 
 ## [1.0.1] - 2026-11-28
 
